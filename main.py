@@ -49,6 +49,9 @@ def write_entry(text, path=OUTPUT_PATH):
     # make.fun collects outputs as another user: the file must be readable
     # by everyone (a fresh write lands 0660 here, which the check rejects).
     path.chmod(0o644)
+    # The collector runs as another user: confirm the mode actually landed.
+    if (path.stat().st_mode & 0o777) != 0o644:
+        raise IOError("entry file mode is not 0644 after chmod")
     # Round-trip check: what landed on disk must be exactly the entry.
     if path.read_text(encoding="utf-8") != checked:
         raise IOError("entry on disk does not match validated text")
@@ -58,7 +61,7 @@ def write_entry(text, path=OUTPUT_PATH):
 
 def main():
     path = write_entry(ENTRY)
-    print("wrote %d chars to %s" % (len(ENTRY), path))
+    print("wrote %d chars (%d words) to %s" % (len(ENTRY), len(ENTRY.split()), path))
     return 0
 
 
